@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DefectLens-ReportTriage | QIMA Inspection Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #f97316;
+            --primary-glow: rgba(249, 115, 22, 0.4);
+            --critical: #ef4444;
+            --major: #f59e0b;
+            --minor: #eab308;
+            --pass: #22c55e;
+            --accent: #fb7185;
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-elevated: #1c1c26;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --border: #27272a;
+            --brand-gradient: linear-gradient(135deg, #f97316 0%, #ef4444 50%, #fb7185 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 0% 100%, rgba(249, 115, 22, 0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 0%, rgba(239, 68, 68, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(251, 113, 133, 0.04) 0%, transparent 70%);
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(249, 115, 22, 0.06) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 46px; height: 46px;
+            background: var(--brand-gradient);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--brand-gradient);
+            border-radius: 14px;
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 500;
+        }
+
+        .header-badges { display: flex; gap: 0.4rem; }
+
+        .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .badge.live {
+            background: rgba(249, 115, 22, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .badge.live::before {
+            content: '';
+            display: inline-block;
+            width: 6px; height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+            50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        .main { max-width: 1800px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        .hero { text-align: center; margin-bottom: 1.5rem; }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p { color: var(--text-secondary); font-size: 1rem; }
+
+        .workspace { display: grid; grid-template-columns: 1fr 420px; gap: 1.25rem; }
+
+        @media (max-width: 1300px) { .workspace { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(30, 30, 38, 0.6) 0%, transparent 100%);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* Inspection Photo Viewer */
+        .photo-container {
+            position: relative;
+            background: var(--bg-dark);
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 16/10;
+            margin-bottom: 1rem;
+        }
+
+        .photo-feed {
+            width: 100%; height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.4s;
+        }
+
+        .photo-feed svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .photo-feed.fade {
+            opacity: 0.3;
+        }
+
+        .photo-overlay {
+            position: absolute; inset: 0;
+            pointer-events: none;
+        }
+
+        .defect-box {
+            position: absolute;
+            border: 2px solid var(--critical);
+            border-radius: 4px;
+            background: rgba(239, 68, 68, 0.12);
+            opacity: 0;
+            transform: scale(0.8);
+            animation: defectReveal 0.5s ease forwards;
+        }
+
+        @keyframes defectReveal {
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .defect-box.major {
+            border-color: var(--major);
+            background: rgba(245, 158, 11, 0.12);
+        }
+
+        .defect-box.minor {
+            border-color: var(--minor);
+            background: rgba(234, 179, 8, 0.10);
+        }
+
+        .defect-box.critical {
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .defect-label {
+            position: absolute;
+            top: -22px; left: 0;
+            background: var(--critical);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            white-space: nowrap;
+        }
+
+        .defect-box.major .defect-label { background: var(--major); }
+        .defect-box.minor .defect-label { background: var(--minor); color: #1a1a1a; }
+
+        .scan-line {
+            position: absolute;
+            left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            box-shadow: 0 0 12px var(--primary);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .scan-line.active {
+            animation: scanSweep 2.5s linear;
+        }
+
+        @keyframes scanSweep {
+            0% { top: 0; opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        .photo-stats-bar {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.92));
+            padding: 2rem 1rem 1rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-item { text-align: center; }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .stat-value.count { color: var(--primary); }
+        .stat-value.critical { color: var(--critical); }
+        .stat-value.major { color: var(--major); }
+        .stat-value.verdict { color: var(--pass); }
+        .stat-value.verdict.fail { color: var(--critical); }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Product Selector */
+        .product-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .product-chip {
+            padding: 0.5rem 0.85rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .product-chip:hover {
+            border-color: var(--primary);
+            color: var(--text-primary);
+        }
+
+        .product-chip.active {
+            background: rgba(249, 115, 22, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Controls */
+        .controls { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+
+        .control-btn {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary);
+            background: rgba(249, 115, 22, 0.1);
+        }
+
+        .control-btn.primary {
+            background: var(--brand-gradient);
+            border: none;
+            color: white;
+        }
+
+        .control-btn.primary:hover { filter: brightness(1.15); }
+
+        .control-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Severity Breakdown */
+        .severity-section {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .severity-bar {
+            display: flex;
+            height: 32px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 0.75rem;
+        }
+
+        .severity-segment {
+            height: 100%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .severity-legend {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+
+        .legend-item {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.6rem;
+            text-align: center;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        .legend-dot.critical { background: var(--critical); }
+        .legend-dot.major { background: var(--major); }
+        .legend-dot.minor { background: var(--minor); }
+
+        .legend-count {
+            display: block;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            margin-top: 2px;
+        }
+
+        .legend-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        /* CAP Section */
+        .cap-section {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+            max-height: 340px;
+            overflow-y: auto;
+        }
+
+        .cap-step {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid var(--primary);
+            opacity: 0;
+            transform: translateY(8px);
+            animation: capReveal 0.4s ease forwards;
+        }
+
+        @keyframes capReveal {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cap-step-number {
+            width: 28px; height: 28px;
+            background: var(--brand-gradient);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .cap-step-content { flex: 1; }
+
+        .cap-step-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+
+        .cap-step-desc {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .cap-step-meta {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.35rem;
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .cap-placeholder {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        /* Model Info */
+        .model-info {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .model-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .model-icon {
+            width: 48px; height: 48px;
+            background: var(--brand-gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .model-name { font-size: 1rem; font-weight: 700; }
+
+        .model-version {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .model-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .model-stat {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .model-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .model-stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Processing Overlay */
+        .processing-overlay {
+            position: fixed; inset: 0;
+            background: rgba(10, 10, 15, 0.97);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .processing-overlay.active { display: flex; }
+
+        .scan-animation {
+            width: 120px; height: 120px;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .scan-ring {
+            position: absolute;
+            inset: 0;
+            border: 3px solid transparent;
+            border-top-color: var(--primary);
+            border-right-color: var(--critical);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+        }
+
+        .scan-ring:nth-child(2) {
+            inset: 15px;
+            border-top-color: var(--major);
+            border-right-color: var(--accent);
+            animation-duration: 1s;
+            animation-direction: reverse;
+        }
+
+        .scan-ring:nth-child(3) {
+            inset: 30px;
+            border-top-color: var(--accent);
+            border-right-color: var(--primary);
+            animation-duration: 2s;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .processing-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .processing-stage {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .processing-progress {
+            width: 280px;
+            height: 5px;
+            background: var(--bg-elevated);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .processing-bar {
+            height: 100%;
+            background: var(--brand-gradient);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem; right: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        .toast-icon { font-size: 1.3rem; }
+        .toast-title { font-size: 0.85rem; font-weight: 600; }
+        .toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🔍</div>
+                <div>
+                    <div class="logo-text">DefectLens</div>
+                    <div class="logo-subtitle">QIMA Inspection Intelligence</div>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● Live Triage</span>
+                <span class="badge">CV + LLM</span>
+                <span class="badge">AQL Z1.4</span>
+                <span class="badge">&lt;800ms/photo</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>🎯 From Raw Inspection Photos → Ranked Defect Triage</h1>
+            <p>Auto-detect, classify by severity, and generate corrective action plans tailored to each factory</p>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📸 Inspection Report Analyzer</h3>
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';">QIMA AQL • Lot 2026-04-<span id="lotId">7812</span></span>
+                </div>
+                <div class="card-body">
+                    <div class="product-selector" id="productSelector"></div>
+
+                    <div class="photo-container" id="photoContainer">
+                        <div class="photo-feed" id="photoFeed"></div>
+                        <div class="photo-overlay" id="photoOverlay"></div>
+                        <div class="scan-line" id="scanLine"></div>
+                        <div class="photo-stats-bar">
+                            <div class="stat-item">
+                                <div class="stat-value count" id="defectCount">0</div>
+                                <div class="stat-label">Defects</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value critical" id="criticalCount">0</div>
+                                <div class="stat-label">Critical</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value major" id="majorCount">0</div>
+                                <div class="stat-label">Major</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value verdict" id="verdict">—</div>
+                                <div class="stat-label">AQL Verdict</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button class="control-btn primary" id="analyzeBtn" onclick="analyzePhoto()">
+                            <span id="analyzeIcon">⚡</span>
+                            <span id="analyzeText">Run AI Analysis</span>
+                        </button>
+                        <button class="control-btn" onclick="resetAnalysis()">🔄 Reset</button>
+                        <button class="control-btn" onclick="exportReport()">📤 Export Report</button>
+                    </div>
+
+                    <div class="severity-section">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.75rem; font-weight: 600;">Severity Distribution</span>
+                            <span style="font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code';" id="totalDefectsLabel">0 total</span>
+                        </div>
+                        <div class="severity-bar" id="severityBar">
+                            <div class="severity-segment" style="width: 0%; background: var(--critical); color: white;" id="segCritical"></div>
+                            <div class="severity-segment" style="width: 0%; background: var(--major); color: white;" id="segMajor"></div>
+                            <div class="severity-segment" style="width: 0%; background: var(--minor); color: #1a1a1a;" id="segMinor"></div>
+                        </div>
+                        <div class="severity-legend">
+                            <div class="legend-item">
+                                <span class="legend-dot critical"></span>
+                                <span class="legend-label">Critical</span>
+                                <span class="legend-count" id="legendCritical">0</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-dot major"></span>
+                                <span class="legend-label">Major</span>
+                                <span class="legend-count" id="legendMajor">0</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-dot minor"></span>
+                                <span class="legend-label">Minor</span>
+                                <span class="legend-count" id="legendMinor">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🧠 Detection Stack</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="model-info">
+                            <div class="model-header">
+                                <div class="model-icon">🎯</div>
+                                <div>
+                                    <div class="model-name">DefectLens-v3</div>
+                                    <div class="model-version">EfficientNet-B2 + LLM • PyTorch</div>
+                                </div>
+                            </div>
+                            <div class="model-stats">
+                                <div class="model-stat">
+                                    <div class="model-stat-value" id="inferenceTime">—</div>
+                                    <div class="model-stat-label">Inference (ms)</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">99.4%</div>
+                                    <div class="model-stat-label">Top-1 Acc</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">247</div>
+                                    <div class="model-stat-label">Defect Classes</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">15K+</div>
+                                    <div class="model-stat-label">SKU Trained</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📋 Auto-Generated CAP</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);" id="capStatus">Pending analysis</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="cap-section" id="capSection">
+                            <div class="cap-placeholder">
+                                Run analysis to generate a<br>Corrective Action Plan
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🏭 Factory Context</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="model-info">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                                <div>
+                                    <div style="font-size: 0.9rem; font-weight: 600;" id="factoryName">Shenzhen Apparel Co. Ltd</div>
+                                    <div style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';" id="factoryId">FAC-CN-04721 • Guangdong</div>
+                                </div>
+                                <div style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--major); color: var(--major); padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 600;">
+                                    Risk: Medium
+                                </div>
+                            </div>
+                            <div class="model-stats">
+                                <div class="model-stat">
+                                    <div class="model-stat-value" style="color: var(--major);">82</div>
+                                    <div class="model-stat-label">Audit Score</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value" style="color: var(--critical);">14</div>
+                                    <div class="model-stat-label">Prior Defects (30d)</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value" style="color: var(--primary);">3.2%</div>
+                                    <div class="model-stat-label">Reject Rate</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value" style="color: var(--pass);">96%</div>
+                                    <div class="model-stat-label">CAP Close Rate</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="scan-animation">
+            <div class="scan-ring"></div>
+            <div class="scan-ring"></div>
+            <div class="scan-ring"></div>
+        </div>
+        <div class="processing-text">Running Defect Detection...</div>
+        <div class="processing-stage" id="processingStage">Loading vision model weights...</div>
+        <div class="processing-progress">
+            <div class="processing-bar" id="processingBar"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Success!</div>
+            <div class="toast-message" id="toastMessage">Done</div>
+        </div>
+    </div>
+
+    <script>
+        const SVG_WRAP = (bgGrad, content) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="${bgGrad[0]}"/>
+      <stop offset="100%" stop-color="${bgGrad[1]}"/>
+    </radialGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#ffffff" stroke-width="0.5" opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#grid)"/>
+  <ellipse cx="600" cy="660" rx="320" ry="22" fill="#000" opacity="0.55"/>
+  ${content}
+  <g font-family="monospace" font-size="11" fill="#ffffff" opacity="0.35">
+    <text x="30" y="30">QIMA-INSP-${Math.floor(Math.random()*9000+1000)}</text>
+    <text x="30" y="48">100x · AQL Z1.4</text>
+    <text x="1170" y="30" text-anchor="end">● REC</text>
+  </g>
+</svg>`;
+
+        const SVG_TSHIRT = SVG_WRAP(['#1a1f2e', '#050810'], `
+  <!-- T-shirt -->
+  <path d="M370 220 L500 155 Q550 138 600 143 Q650 138 700 155 L830 220 L852 295 L780 308 L780 625 Q780 632 773 632 L427 632 Q420 632 420 625 L420 308 L348 295 Z" fill="#3d6190" stroke="#2a4768" stroke-width="3"/>
+  <path d="M528 155 Q600 208 672 155" fill="#1a2d44" stroke="#0f1b2a" stroke-width="2"/>
+  <path d="M540 168 Q600 212 660 168" fill="none" stroke="#5a7fa8" stroke-width="1.5"/>
+  <ellipse cx="600" cy="330" rx="150" ry="90" fill="#ffffff" opacity="0.05"/>
+  <path d="M420 308 L420 625 M780 308 L780 625" stroke="#2a4768" stroke-width="1.5" stroke-dasharray="5,3" fill="none"/>
+  <path d="M348 295 L420 308 M852 295 L780 308" stroke="#2a4768" stroke-width="1.5" stroke-dasharray="5,3" fill="none"/>
+  <rect x="588" y="238" width="24" height="16" rx="2" fill="#e8eef5"/>
+  <text x="600" y="250" font-family="monospace" font-size="10" fill="#2a4768" text-anchor="middle" font-weight="700">L</text>
+  <!-- hem stitch -->
+  <path d="M420 612 L780 612" stroke="#2a4768" stroke-width="1" stroke-dasharray="4,2" fill="none"/>
+`);
+
+        const SVG_ELECTRONICS = SVG_WRAP(['#0a1f0f', '#020a05'], `
+  <!-- PCB board -->
+  <rect x="200" y="150" width="800" height="480" rx="8" fill="#0d4a26" stroke="#1a6a3a" stroke-width="2"/>
+  <rect x="210" y="160" width="780" height="460" rx="4" fill="none" stroke="#2a8048" stroke-width="1" opacity="0.5"/>
+  <!-- copper traces -->
+  <g stroke="#d4a574" stroke-width="2" fill="none" opacity="0.9">
+    <path d="M250 200 L400 200 L400 300 L550 300 L550 400 L700 400"/>
+    <path d="M300 500 L500 500 L500 450 L700 450 L700 550 L900 550"/>
+    <path d="M250 350 L350 350 L350 500 M400 200 L400 150"/>
+    <path d="M800 200 L950 200 L950 350 M850 400 L950 400"/>
+  </g>
+  <!-- IC chips -->
+  <g>
+    <rect x="370" y="270" width="100" height="80" rx="4" fill="#1a1a1a" stroke="#000"/>
+    <text x="420" y="315" font-family="monospace" font-size="11" fill="#888" text-anchor="middle">ATmega</text>
+    <g fill="#999">
+      <rect x="370" y="278" width="3" height="4"/><rect x="370" y="290" width="3" height="4"/>
+      <rect x="370" y="302" width="3" height="4"/><rect x="370" y="314" width="3" height="4"/>
+      <rect x="370" y="326" width="3" height="4"/><rect x="370" y="338" width="3" height="4"/>
+      <rect x="467" y="278" width="3" height="4"/><rect x="467" y="290" width="3" height="4"/>
+      <rect x="467" y="302" width="3" height="4"/><rect x="467" y="314" width="3" height="4"/>
+    </g>
+  </g>
+  <g>
+    <rect x="620" y="380" width="140" height="90" rx="4" fill="#0a0a0a" stroke="#000"/>
+    <text x="690" y="430" font-family="monospace" font-size="13" fill="#666" text-anchor="middle">QIMA-IC</text>
+  </g>
+  <!-- capacitors -->
+  <circle cx="540" cy="220" r="18" fill="#2a2a2a" stroke="#444"/>
+  <circle cx="540" cy="220" r="14" fill="#1a1a1a"/>
+  <text x="540" y="224" font-family="monospace" font-size="8" fill="#888" text-anchor="middle">470µF</text>
+  <circle cx="820" cy="250" r="15" fill="#2a2a2a" stroke="#444"/>
+  <circle cx="820" cy="250" r="12" fill="#1a1a1a"/>
+  <!-- resistors -->
+  <g>
+    <rect x="280" y="395" width="45" height="15" rx="2" fill="#c9a884"/>
+    <rect x="284" y="395" width="3" height="15" fill="#a0522d"/>
+    <rect x="294" y="395" width="3" height="15" fill="#000"/>
+    <rect x="304" y="395" width="3" height="15" fill="#ff4d4d"/>
+  </g>
+  <g>
+    <rect x="850" y="470" width="45" height="15" rx="2" fill="#c9a884"/>
+    <rect x="854" y="470" width="3" height="15" fill="#a0522d"/>
+    <rect x="864" y="470" width="3" height="15" fill="#ffd700"/>
+  </g>
+  <!-- solder pads -->
+  <g fill="#d4a574">
+    <circle cx="250" cy="200" r="3"/><circle cx="400" cy="200" r="3"/>
+    <circle cx="550" cy="300" r="3"/><circle cx="700" cy="400" r="3"/>
+    <circle cx="950" cy="200" r="3"/>
+  </g>
+  <!-- connector -->
+  <rect x="220" y="540" width="140" height="50" rx="4" fill="#1a1a1a" stroke="#444" stroke-width="1.5"/>
+  <g fill="#c0c0c0">
+    <rect x="235" y="555" width="10" height="20"/><rect x="255" y="555" width="10" height="20"/>
+    <rect x="275" y="555" width="10" height="20"/><rect x="295" y="555" width="10" height="20"/>
+    <rect x="315" y="555" width="10" height="20"/><rect x="335" y="555" width="10" height="20"/>
+  </g>
+`);
+
+        const SVG_TOYS = SVG_WRAP(['#2a1a1f', '#100508'], `
+  <!-- Teddy bear -->
+  <g>
+    <!-- body -->
+    <ellipse cx="600" cy="480" rx="180" ry="160" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3"/>
+    <ellipse cx="600" cy="460" rx="110" ry="100" fill="#b07850" opacity="0.6"/>
+    <!-- head -->
+    <circle cx="600" cy="260" r="130" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3"/>
+    <!-- ears -->
+    <circle cx="495" cy="175" r="45" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3"/>
+    <circle cx="495" cy="175" r="25" fill="#c9996e"/>
+    <circle cx="705" cy="175" r="45" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3"/>
+    <circle cx="705" cy="175" r="25" fill="#c9996e"/>
+    <!-- snout -->
+    <ellipse cx="600" cy="295" rx="55" ry="40" fill="#c9996e"/>
+    <!-- nose -->
+    <ellipse cx="600" cy="275" rx="14" ry="10" fill="#1a1a1a"/>
+    <!-- eyes -->
+    <circle cx="560" cy="240" r="10" fill="#1a1a1a"/>
+    <circle cx="640" cy="240" r="10" fill="#1a1a1a"/>
+    <circle cx="562" cy="237" r="3" fill="#fff"/>
+    <circle cx="642" cy="237" r="3" fill="#fff"/>
+    <!-- mouth -->
+    <path d="M585 305 Q600 318 615 305" fill="none" stroke="#1a1a1a" stroke-width="2.5"/>
+    <!-- arms -->
+    <ellipse cx="440" cy="460" rx="60" ry="100" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3" transform="rotate(-20 440 460)"/>
+    <ellipse cx="760" cy="460" rx="60" ry="100" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3" transform="rotate(20 760 460)"/>
+    <!-- legs -->
+    <ellipse cx="535" cy="615" rx="55" ry="35" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3"/>
+    <ellipse cx="665" cy="615" rx="55" ry="35" fill="#8b5a3c" stroke="#5a3c26" stroke-width="3"/>
+    <ellipse cx="535" cy="615" rx="32" ry="18" fill="#c9996e"/>
+    <ellipse cx="665" cy="615" rx="32" ry="18" fill="#c9996e"/>
+    <!-- belly patch -->
+    <ellipse cx="600" cy="490" rx="85" ry="95" fill="#c9996e"/>
+    <!-- bow tie -->
+    <path d="M570 365 L600 380 L630 365 L630 395 L600 380 L570 395 Z" fill="#c73030"/>
+    <circle cx="600" cy="380" r="6" fill="#a02020"/>
+  </g>
+`);
+
+        const SVG_FOOTWEAR = SVG_WRAP(['#1a1a1f', '#050508'], `
+  <!-- Sneaker side view -->
+  <g transform="translate(180, 280)">
+    <!-- sole -->
+    <path d="M0 180 L50 210 L780 210 L840 180 L830 150 L50 150 Z" fill="#e8e8e8" stroke="#444" stroke-width="2"/>
+    <path d="M0 180 L830 180" stroke="#999" stroke-width="1"/>
+    <!-- sole treads -->
+    <g stroke="#666" stroke-width="1" fill="none">
+      <path d="M60 190 L60 210 M120 190 L120 210 M180 190 L180 210 M240 190 L240 210 M300 190 L300 210 M360 190 L360 210 M420 190 L420 210 M480 190 L480 210 M540 190 L540 210 M600 190 L600 210 M660 190 L660 210 M720 190 L720 210 M780 190 L780 210"/>
+    </g>
+    <!-- upper shoe body -->
+    <path d="M50 150 L100 60 Q150 20 250 20 L550 20 Q700 20 780 100 L830 150 Z" fill="#d4453a" stroke="#8a2a22" stroke-width="3"/>
+    <!-- toe cap -->
+    <path d="M680 100 Q760 100 800 130 L830 150 L780 150 Q750 130 680 130 Z" fill="#a8352c"/>
+    <!-- tongue -->
+    <path d="M300 30 L310 110 L400 110 L410 30 Z" fill="#f5e5c8" stroke="#c9a880" stroke-width="2"/>
+    <!-- laces area -->
+    <path d="M200 70 L500 90 L505 140 L200 120 Z" fill="#f0f0f0" stroke="#999" stroke-width="2"/>
+    <!-- eyelets + laces -->
+    <g>
+      <circle cx="230" cy="80" r="4" fill="#888" stroke="#444"/>
+      <circle cx="230" cy="115" r="4" fill="#888" stroke="#444"/>
+      <circle cx="290" cy="85" r="4" fill="#888" stroke="#444"/>
+      <circle cx="290" cy="120" r="4" fill="#888" stroke="#444"/>
+      <circle cx="350" cy="88" r="4" fill="#888" stroke="#444"/>
+      <circle cx="350" cy="125" r="4" fill="#888" stroke="#444"/>
+      <circle cx="410" cy="90" r="4" fill="#888" stroke="#444"/>
+      <circle cx="410" cy="128" r="4" fill="#888" stroke="#444"/>
+      <circle cx="470" cy="92" r="4" fill="#888" stroke="#444"/>
+      <circle cx="470" cy="130" r="4" fill="#888" stroke="#444"/>
+    </g>
+    <!-- laces -->
+    <g stroke="#f5f5f5" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M230 80 L290 120"/>
+      <path d="M290 85 L350 125"/>
+      <path d="M350 88 L410 128"/>
+      <path d="M410 90 L470 130"/>
+      <path d="M230 115 L290 85"/>
+      <path d="M290 120 L350 88"/>
+      <path d="M350 125 L410 90"/>
+      <path d="M410 128 L470 92"/>
+    </g>
+    <!-- logo stripe -->
+    <path d="M540 130 Q600 80 680 120" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity="0.9"/>
+    <!-- heel collar -->
+    <path d="M80 90 Q60 110 60 140 L100 140 Q110 110 130 90 Z" fill="#a8352c"/>
+  </g>
+`);
+
+        const SVG_COSMETICS = SVG_WRAP(['#2a1a2e', '#0a0510'], `
+  <!-- Cosmetic bottle -->
+  <g>
+    <!-- shelf/surface -->
+    <rect x="200" y="590" width="800" height="4" fill="#ffffff" opacity="0.15"/>
+    <!-- bottle shadow -->
+    <ellipse cx="600" cy="595" rx="140" ry="8" fill="#000" opacity="0.6"/>
+    <!-- bottle body -->
+    <path d="M480 590 L480 340 Q480 310 510 310 L690 310 Q720 310 720 340 L720 590 Z" fill="#e8d5f0" stroke="#8b5a9b" stroke-width="2"/>
+    <!-- bottle glass highlight -->
+    <rect x="495" y="340" width="30" height="230" fill="#ffffff" opacity="0.35" rx="10"/>
+    <!-- liquid/cream inside -->
+    <path d="M495 590 L495 380 L705 380 L705 590 Z" fill="#d4b5e0" opacity="0.8"/>
+    <!-- liquid surface -->
+    <ellipse cx="600" cy="380" rx="105" ry="8" fill="#c49dd0"/>
+    <!-- neck -->
+    <rect x="555" y="280" width="90" height="35" fill="#f5f5f5" stroke="#999" stroke-width="2"/>
+    <!-- cap -->
+    <rect x="540" y="230" width="120" height="55" rx="4" fill="#2a1a35" stroke="#0a0010" stroke-width="2"/>
+    <rect x="545" y="235" width="110" height="8" fill="#4a2a55"/>
+    <rect x="545" y="265" width="110" height="3" fill="#1a0520"/>
+    <!-- label -->
+    <rect x="500" y="420" width="200" height="130" rx="2" fill="#ffffff" stroke="#b09dc0" stroke-width="1"/>
+    <text x="600" y="455" font-family="serif" font-size="22" font-weight="300" fill="#4a2a5a" text-anchor="middle" letter-spacing="4">QIMA</text>
+    <text x="600" y="478" font-family="serif" font-size="11" fill="#8a6a9a" text-anchor="middle" letter-spacing="2">— LUMIÈRE —</text>
+    <line x1="540" y1="495" x2="660" y2="495" stroke="#c49dd0" stroke-width="0.5"/>
+    <text x="600" y="515" font-family="serif" font-size="9" fill="#6a4a7a" text-anchor="middle">HYDRATING SERUM</text>
+    <text x="600" y="535" font-family="monospace" font-size="8" fill="#8a6a9a" text-anchor="middle">50 ML · 1.7 FL OZ</text>
+    <!-- decorative element -->
+    <circle cx="600" cy="555" r="3" fill="#c49dd0"/>
+  </g>
+`);
+
+        const PRODUCTS = [
+            {
+                id: 'tshirt',
+                name: '👕 T-Shirt Lot',
+                svg: SVG_TSHIRT,
+                defects: [
+                    { x: 22, y: 18, w: 14, h: 10, sev: 'critical', label: 'Stitching open' },
+                    { x: 52, y: 42, w: 18, h: 14, sev: 'major', label: 'Fabric stain' },
+                    { x: 68, y: 25, w: 10, h: 8, sev: 'minor', label: 'Color bleed' },
+                    { x: 15, y: 62, w: 12, h: 9, sev: 'minor', label: 'Loose thread' },
+                    { x: 78, y: 70, w: 11, h: 8, sev: 'major', label: 'Seam puckering' }
+                ]
+            },
+            {
+                id: 'electronics',
+                name: '📱 Electronics Batch',
+                svg: SVG_ELECTRONICS,
+                defects: [
+                    { x: 28, y: 30, w: 15, h: 12, sev: 'critical', label: 'Component cold solder' },
+                    { x: 58, y: 50, w: 13, h: 10, sev: 'critical', label: 'PCB burn mark' },
+                    { x: 20, y: 72, w: 11, h: 8, sev: 'major', label: 'Cable strain' }
+                ]
+            },
+            {
+                id: 'toys',
+                name: '🧸 Toy Shipment',
+                svg: SVG_TOYS,
+                defects: [
+                    { x: 35, y: 25, w: 17, h: 14, sev: 'critical', label: 'Small part hazard' },
+                    { x: 60, y: 55, w: 12, h: 10, sev: 'major', label: 'Paint chipping' },
+                    { x: 18, y: 58, w: 10, h: 9, sev: 'minor', label: 'Label misalign' },
+                    { x: 75, y: 30, w: 11, h: 9, sev: 'minor', label: 'Packaging dent' }
+                ]
+            },
+            {
+                id: 'footwear',
+                name: '👟 Footwear Audit',
+                svg: SVG_FOOTWEAR,
+                defects: [
+                    { x: 25, y: 40, w: 16, h: 13, sev: 'major', label: 'Sole adhesion gap' },
+                    { x: 62, y: 55, w: 14, h: 10, sev: 'major', label: 'Upper discolored' },
+                    { x: 45, y: 20, w: 10, h: 8, sev: 'minor', label: 'Eyelet loose' }
+                ]
+            },
+            {
+                id: 'cosmetics',
+                name: '💄 Cosmetics Lot',
+                svg: SVG_COSMETICS,
+                defects: [
+                    { x: 30, y: 30, w: 14, h: 12, sev: 'critical', label: 'Seal integrity fail' },
+                    { x: 58, y: 50, w: 12, h: 10, sev: 'minor', label: 'Label print smudge' }
+                ]
+            }
+        ];
+
+        const CAP_TEMPLATES = {
+            critical: [
+                { title: 'Quarantine affected lot immediately', desc: 'Hold lot 2026-04-{{lot}} pending root-cause analysis. Notify QA director within 4h.', owner: 'QA Team', due: '4 hours' },
+                { title: 'Root-cause investigation', desc: 'Trace back 5 shifts of production records. Review operator logs + machine calibration data.', owner: 'Production', due: '48 hours' }
+            ],
+            major: [
+                { title: 'Retrain affected production line', desc: 'Deploy QIMA-certified trainer for defect-specific SOP refresh. Log attendance.', owner: 'Factory Floor', due: '5 days' },
+                { title: 'Tighten in-line AQL sampling', desc: 'Increase DUPRO inspection frequency from 1/shift to 1/hour for next 2 weeks.', owner: 'QC Team', due: '14 days' }
+            ],
+            minor: [
+                { title: 'Log for trend analysis', desc: 'Tag defect in myQIMA + monitor pattern over next 3 shipments before escalation.', owner: 'QIMA Analyst', due: '30 days' }
+            ]
+        };
+
+        let currentProduct = PRODUCTS[0];
+        let isAnalyzing = false;
+        let hasAnalyzed = false;
+
+        function init() {
+            renderProductChips();
+            renderProductSVG(PRODUCTS[0]);
+            setInterval(() => {
+                document.getElementById('lotId').textContent = Math.floor(7000 + Math.random() * 2000);
+            }, 8000);
+        }
+
+        function renderProductSVG(product) {
+            const feed = document.getElementById('photoFeed');
+            feed.classList.add('fade');
+            setTimeout(() => {
+                feed.innerHTML = product.svg;
+                feed.classList.remove('fade');
+            }, 200);
+        }
+
+        function renderProductChips() {
+            const container = document.getElementById('productSelector');
+            container.innerHTML = PRODUCTS.map((p, i) =>
+                `<div class="product-chip ${i === 0 ? 'active' : ''}" onclick="selectProduct('${p.id}')" data-id="${p.id}">${p.name}</div>`
+            ).join('');
+        }
+
+        function selectProduct(id) {
+            currentProduct = PRODUCTS.find(p => p.id === id);
+            document.querySelectorAll('.product-chip').forEach(el => {
+                el.classList.toggle('active', el.dataset.id === id);
+            });
+            renderProductSVG(currentProduct);
+            resetAnalysis();
+        }
+
+        function analyzePhoto() {
+            if (isAnalyzing) return;
+            isAnalyzing = true;
+
+            const overlay = document.getElementById('processingOverlay');
+            const bar = document.getElementById('processingBar');
+            const stage = document.getElementById('processingStage');
+
+            overlay.classList.add('active');
+
+            const stages = [
+                'Loading vision model weights...',
+                'Preprocessing image patches...',
+                'Running EfficientNet-B2 backbone...',
+                'Extracting defect features...',
+                'Classifying defect severity (AQL Z1.4)...',
+                'Invoking LLM for CAP generation...',
+                'Rendering results...'
+            ];
+
+            let progress = 0;
+            let stageIndex = 0;
+
+            const interval = setInterval(() => {
+                progress += Math.random() * 18 + 8;
+                if (progress > 100) progress = 100;
+                bar.style.width = progress + '%';
+
+                const newStage = Math.floor((progress / 100) * stages.length);
+                if (newStage !== stageIndex && newStage < stages.length) {
+                    stageIndex = newStage;
+                    stage.textContent = stages[stageIndex];
+                }
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        runScanAndDetect();
+                    }, 300);
+                }
+            }, 90);
+        }
+
+        function runScanAndDetect() {
+            const scanLine = document.getElementById('scanLine');
+            scanLine.classList.remove('active');
+            void scanLine.offsetWidth; // reflow
+            scanLine.classList.add('active');
+
+            document.getElementById('photoOverlay').innerHTML = '';
+
+            currentProduct.defects.forEach((defect, idx) => {
+                setTimeout(() => {
+                    spawnDefect(defect);
+                    updateCounts(idx + 1);
+                    if (idx === currentProduct.defects.length - 1) {
+                        finalizeAnalysis();
+                    }
+                }, 600 + idx * 350);
+            });
+
+            document.getElementById('inferenceTime').textContent = Math.floor(620 + Math.random() * 180);
+            document.getElementById('analyzeText').textContent = 'Analyzing...';
+            document.getElementById('analyzeBtn').disabled = true;
+        }
+
+        function spawnDefect(defect) {
+            const overlay = document.getElementById('photoOverlay');
+            const box = document.createElement('div');
+            box.className = `defect-box ${defect.sev}`;
+            box.style.left = defect.x + '%';
+            box.style.top = defect.y + '%';
+            box.style.width = defect.w + '%';
+            box.style.height = defect.h + '%';
+
+            const confidence = (85 + Math.random() * 14).toFixed(1);
+            const label = document.createElement('div');
+            label.className = 'defect-label';
+            label.textContent = `${defect.label} · ${confidence}%`;
+            box.appendChild(label);
+            overlay.appendChild(box);
+        }
+
+        function updateCounts(n) {
+            const defects = currentProduct.defects.slice(0, n);
+            const crit = defects.filter(d => d.sev === 'critical').length;
+            const maj = defects.filter(d => d.sev === 'major').length;
+            const min = defects.filter(d => d.sev === 'minor').length;
+            const total = crit + maj + min;
+
+            document.getElementById('defectCount').textContent = total;
+            document.getElementById('criticalCount').textContent = crit;
+            document.getElementById('majorCount').textContent = maj;
+            document.getElementById('legendCritical').textContent = crit;
+            document.getElementById('legendMajor').textContent = maj;
+            document.getElementById('legendMinor').textContent = min;
+            document.getElementById('totalDefectsLabel').textContent = `${total} total`;
+
+            if (total > 0) {
+                document.getElementById('segCritical').style.width = `${(crit / total) * 100}%`;
+                document.getElementById('segMajor').style.width = `${(maj / total) * 100}%`;
+                document.getElementById('segMinor').style.width = `${(min / total) * 100}%`;
+            }
+        }
+
+        function finalizeAnalysis() {
+            const crit = currentProduct.defects.filter(d => d.sev === 'critical').length;
+            const verdictEl = document.getElementById('verdict');
+
+            if (crit > 0) {
+                verdictEl.textContent = 'FAIL';
+                verdictEl.classList.add('fail');
+            } else {
+                verdictEl.textContent = 'PASS';
+                verdictEl.classList.remove('fail');
+            }
+
+            generateCAP();
+            isAnalyzing = false;
+            hasAnalyzed = true;
+            document.getElementById('analyzeText').textContent = 'Re-analyze';
+            document.getElementById('analyzeBtn').disabled = false;
+            showToast('Analysis Complete', `${currentProduct.defects.length} defects triaged & CAP generated`);
+        }
+
+        function generateCAP() {
+            const capSection = document.getElementById('capSection');
+            capSection.innerHTML = '';
+            const steps = [];
+
+            const crit = currentProduct.defects.filter(d => d.sev === 'critical').length;
+            const maj = currentProduct.defects.filter(d => d.sev === 'major').length;
+            const min = currentProduct.defects.filter(d => d.sev === 'minor').length;
+
+            if (crit > 0) steps.push(...CAP_TEMPLATES.critical);
+            if (maj > 0) steps.push(...CAP_TEMPLATES.major);
+            if (min > 0) steps.push(...CAP_TEMPLATES.minor);
+
+            document.getElementById('capStatus').textContent = `${steps.length} actions`;
+
+            steps.forEach((step, i) => {
+                setTimeout(() => {
+                    const el = document.createElement('div');
+                    el.className = 'cap-step';
+                    el.style.animationDelay = '0s';
+                    el.innerHTML = `
+                        <div class="cap-step-number">${i + 1}</div>
+                        <div class="cap-step-content">
+                            <div class="cap-step-title">${step.title}</div>
+                            <div class="cap-step-desc">${step.desc.replace('{{lot}}', document.getElementById('lotId').textContent)}</div>
+                            <div class="cap-step-meta">
+                                <span>👤 ${step.owner}</span>
+                                <span>⏱️ ${step.due}</span>
+                            </div>
+                        </div>
+                    `;
+                    capSection.appendChild(el);
+                }, i * 250);
+            });
+        }
+
+        function resetAnalysis() {
+            document.getElementById('photoOverlay').innerHTML = '';
+            document.getElementById('defectCount').textContent = '0';
+            document.getElementById('criticalCount').textContent = '0';
+            document.getElementById('majorCount').textContent = '0';
+            document.getElementById('legendCritical').textContent = '0';
+            document.getElementById('legendMajor').textContent = '0';
+            document.getElementById('legendMinor').textContent = '0';
+            document.getElementById('totalDefectsLabel').textContent = '0 total';
+            document.getElementById('segCritical').style.width = '0%';
+            document.getElementById('segMajor').style.width = '0%';
+            document.getElementById('segMinor').style.width = '0%';
+            document.getElementById('verdict').textContent = '—';
+            document.getElementById('verdict').classList.remove('fail');
+            document.getElementById('inferenceTime').textContent = '—';
+            document.getElementById('capSection').innerHTML = '<div class="cap-placeholder">Run analysis to generate a<br>Corrective Action Plan</div>';
+            document.getElementById('capStatus').textContent = 'Pending analysis';
+            document.getElementById('analyzeText').textContent = 'Run AI Analysis';
+            hasAnalyzed = false;
+        }
+
+        function exportReport() {
+            if (!hasAnalyzed) {
+                showToast('No data', 'Run analysis first');
+                return;
+            }
+            showToast('📤 Report Exported', `PDF sent to myQIMA workspace`);
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
